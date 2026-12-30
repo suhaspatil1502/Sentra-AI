@@ -1,0 +1,54 @@
+name: Publish Sentra dashboard
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions: {}
+
+concurrency:
+  group: sentra-pages
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v6
+        with:
+          node-version: '22'
+          package-manager-cache: false
+      - run: npm ci --ignore-scripts --no-audit --no-fund
+      - run: npm run build -- --mode pages --base=/Sentra-AI/
+      - name: Check the public site
+        run: |
+          test -s dist/index.html
+          test -s dist/hero-scene.svg
+          test -s dist/sample_feedback.csv
+          grep -q '/Sentra-AI/assets/' dist/index.html
+          if grep -rqF '127.0.0.1:8000' dist/assets; then
+            echo 'Unexpected local API in the Pages build'
+            exit 1
+          fi
+      - uses: actions/upload-pages-artifact@v4
+        with:
+          path: dist
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.publish.outputs.page_url }}
+    steps:
+      - id: publish
+        uses: actions/deploy-pages@v4
