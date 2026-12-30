@@ -1,3 +1,4 @@
+/// <reference types="vite/client" />
 import { useMemo, useRef, useState, type ReactNode } from 'react';
 import { AnimatePresence, motion } from 'motion/react';
 import {
@@ -7,6 +8,9 @@ import {
   Smile, Sparkles, Tag, Truck, Upload, X, PackageCheck,
   CircleAlert, LoaderCircle, CalendarDays, ChartNoAxesCombined, RefreshCw,
 } from 'lucide-react';
+
+// The public Pages demo uses the supplied examples. File analysis requires the local API.
+const hostedDemo = import.meta.env.MODE === 'pages';
 
 type Sentiment = 'positive' | 'neutral' | 'negative';
 type Review = { id: string; date: string; review: string; product: string; category: string; sentiment: Sentiment; confidence: number };
@@ -133,7 +137,7 @@ function App() {
   ), [data, productFilter, categoryFilter, selectedTopic, searchTerm]);
 
   const handleFile = async (file?: File, groupByOverride?: string) => {
-    if (!file) return;
+    if (hostedDemo || !file) return;
     if (!file.name.toLowerCase().endsWith('.csv')) { setUploadError(true); setUploadMessage('Please choose a CSV file.'); return; }
     setUploadBusy(true); setUploadError(false); setUploadMessage('Uploading feedback and analysing sentiment…');
     try {
@@ -149,7 +153,7 @@ function App() {
     } finally { setUploadBusy(false); }
   };
 
-  const resetDemo = () => { setData(initialData); setLastUploadedFile(null); setSelectedPoint(2); setProductFilter('All products'); setCategoryFilter('All categories'); setSelectedTopic(null); setSearchTerm(''); setUploadMessage('Demo data restored. Upload a CSV to run real AI analysis.'); setUploadError(false); };
+  const resetDemo = () => { setData(initialData); setLastUploadedFile(null); setSelectedPoint(2); setProductFilter('All products'); setCategoryFilter('All categories'); setSelectedTopic(null); setSearchTerm(''); setUploadMessage(hostedDemo ? 'Demo data restored.' : 'Demo data restored. Upload a CSV to run real AI analysis.'); setUploadError(false); };
   const goDashboard = () => dashboardRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
   const navItems = [
     { label: 'Overview', icon: Home }, { label: 'Sentiment Trends', icon: ChartNoAxesCombined }, { label: 'Topic Explorer', icon: Layers3 }, { label: 'Feedback', icon: MessageSquareText }, { label: 'Alerts', icon: Bell },
@@ -203,7 +207,7 @@ function App() {
             <a href="#top" className="sidebar-brand"><span className="brand-spark">✦</span><span>SENTRA</span></a>
             <div className="sidebar-label">WORKSPACE</div>
             <div className="sidebar-menu">{navItems.map(item => { const Icon = item.icon; return <button key={item.label} className={`sidebar-item ${activePanel === item.label ? 'active' : ''}`} onClick={() => changePanel(item.label)}><Icon size={17}/><span>{item.label}</span>{item.label === 'Alerts' && <b className="nav-count">2</b>}</button>; })}
-              <button className={`sidebar-item ${activePanel === 'Upload Data' ? 'active' : ''}`} onClick={() => changePanel('Upload Data')}><CloudUpload size={17}/><span>Upload data</span></button>
+              <button className={`sidebar-item ${activePanel === 'Upload Data' ? 'active' : ''}`} onClick={() => changePanel('Upload Data')}><CloudUpload size={17}/><span>{hostedDemo ? 'CSV guide' : 'Upload data'}</span></button>
             </div>
             <div className="sidebar-bottom"><div className="sidebar-help"><CircleHelp size={16}/><span>How to read insights</span><ArrowRight size={14}/></div><div className="user-mini"><div className="avatar">S</div><div><strong>Sentra workspace</strong><small>{data.source === 'ai' ? 'AI analysis session' : 'Sample environment'}</small></div><button aria-label="Reset demo data" title="Reset demo data" onClick={resetDemo}><RefreshCw size={14}/></button></div></div>
           </aside>
@@ -212,16 +216,16 @@ function App() {
             <div className="workspace-mobile-head"><a className="wordmark mini-wordmark" href="#top"><span className="wordmark-orb"/><span>SENTRA</span></a><button className="mobile-menu" onClick={() => setDashboardNavOpen(v => !v)} aria-label="Open dashboard navigation"><Menu size={19}/></button></div>
             <div className="dashboard-head">
               <div><div className="section-kicker"><span className="status-dot"/> CUSTOMER INTELLIGENCE</div><h2>{activePanel === 'Topic Explorer' ? 'Topic explorer' : activePanel === 'Sentiment Trends' ? 'Sentiment trends' : activePanel === 'Feedback' ? 'Feedback explorer' : activePanel === 'Alerts' ? 'Signal alerts' : 'Your overview'}</h2><p>Understand the mood behind every customer conversation.</p></div>
-              <div className="head-actions"><span className="last-updated"><i/> {data.source === 'ai' ? 'AI analysis complete' : 'Demo data'} </span><button className="button button-outline upload-top" onClick={() => setShowUpload(true)}><Upload size={15}/> Upload data</button></div>
+              <div className="head-actions"><span className="last-updated"><i/> {data.source === 'ai' ? 'AI analysis complete' : 'Demo data'} </span><button className="button button-outline upload-top" onClick={() => setShowUpload(true)}>{hostedDemo ? <FileText size={15}/> : <Upload size={15}/>} {hostedDemo ? 'CSV guide' : 'Upload data'}</button></div>
             </div>
             <div className="filter-row">
-              <label className="select-wrap"><CalendarDays size={15}/><select value={periodFilter} onChange={e => { const next = e.target.value; setPeriodFilter(next); if (lastUploadedFile) void handleFile(lastUploadedFile, next); else setUploadMessage('Demo trends are monthly by design. Upload a CSV to analyse daily, weekly or monthly trends.'); }} aria-label="Time grouping"><option>Monthly</option><option>Weekly</option><option>Daily</option></select><ChevronDown size={14}/></label>
+              <label className="select-wrap"><CalendarDays size={15}/><select disabled={hostedDemo} value={periodFilter} onChange={e => { const next = e.target.value; setPeriodFilter(next); if (lastUploadedFile) void handleFile(lastUploadedFile, next); else setUploadMessage('Demo trends are monthly by design. Upload a CSV to analyse daily, weekly or monthly trends.'); }} aria-label="Time grouping"><option>Monthly</option><option>Weekly</option><option>Daily</option></select><ChevronDown size={14}/></label>
               <label className="select-wrap"><SlidersHorizontal size={15}/><select aria-label="Product filter" value={productFilter} onChange={e => setProductFilter(e.target.value)}>{productOptions.map(p => <option key={p}>{p}</option>)}</select><ChevronDown size={14}/></label>
               <label className="select-wrap"><Filter size={15}/><select aria-label="Category filter" value={categoryFilter} onChange={e => setCategoryFilter(e.target.value)}>{categoryOptions.map(c => <option key={c}>{c}</option>)}</select><ChevronDown size={14}/></label>
               <button className="icon-button" title="Reset demo data" aria-label="Reset data" onClick={resetDemo}><RefreshCw size={15}/></button>
             </div>
 
-            {data.source === 'demo' && <div className="demo-notice"><Sparkles size={14}/><span><strong>Demo environment</strong> — metrics are illustrative; upload a CSV to run real sentiment analysis.</span><button onClick={() => setShowUpload(true)}>Try your data <ArrowRight size={13}/></button></div>}
+            {data.source === 'demo' && <div className="demo-notice"><Sparkles size={14}/><span><strong>Demo environment</strong> · {hostedDemo ? 'Explore sample reviews here. Run Sentra locally to analyse your own files.' : 'Metrics are illustrative. Upload a CSV to run real sentiment analysis.'}</span><button onClick={() => setShowUpload(true)}>{hostedDemo ? 'Local setup' : 'Try your data'} <ArrowRight size={13}/></button></div>}
             {uploadMessage && <div className={`inline-message ${uploadError ? 'message-error' : ''}`}><span>{uploadError ? <CircleAlert size={15}/> : <Check size={15}/>}</span><p>{uploadMessage}</p><button aria-label="Dismiss message" onClick={() => setUploadMessage('')}><X size={14}/></button></div>}
 
             <div className="metric-grid">
@@ -276,15 +280,23 @@ function App() {
           <FeatureCard number="03" icon={<MessageSquareText size={19}/>} title="Keep the evidence" text="Move from a signal to the original customer reviews that help explain what may be happening."/>
         </div>
       </section>
-      <section className="closing-section" id="workflow"><div className="closing-glow"/><div className="closing-content"><span className="eyebrow"><span/> THE NEXT STEP IS CLEARER <span/></span><h2>Listen to the signal.<br/><em>Understand the story.</em></h2><p>Bring your feedback together and discover what changed, when it changed, and which voices deserve a closer look.</p><button className="button button-primary" onClick={() => { goDashboard(); setTimeout(() => setShowUpload(true), 450); }}>Analyze your feedback <ArrowRight size={16}/></button></div></section>
+      <section className="closing-section" id="workflow"><div className="closing-glow"/><div className="closing-content"><span className="eyebrow"><span/> THE NEXT STEP IS CLEARER <span/></span><h2>Listen to the signal.<br/><em>Understand the story.</em></h2><p>Bring your feedback together and discover what changed, when it changed, and which voices deserve a closer look.</p><button className="button button-primary" onClick={() => { goDashboard(); setTimeout(() => setShowUpload(true), 450); }}>{hostedDemo ? 'Get the local version' : 'Analyze your feedback'} <ArrowRight size={16}/></button></div></section>
       <footer className="site-footer"><a className="wordmark" href="#top"><span className="wordmark-orb"/><span>SENTRA</span><small>Customer intelligence</small></a><span>Signals, understood.</span><a href="#top">Back to top ↑</a></footer>
     </main>
 
-    <AnimatePresence>{showUpload && <Modal onClose={() => setShowUpload(false)}><div className="modal-heading"><div className="modal-icon"><CloudUpload size={20}/></div><div><span className="section-kicker">DATA WORKSPACE</span><h3>Bring your feedback</h3><p>Upload a timestamped CSV to run sentiment analysis.</p></div><button className="modal-close" onClick={() => setShowUpload(false)} aria-label="Close upload dialog"><X size={17}/></button></div>
-      <div className="upload-dropzone" onDragOver={e => e.preventDefault()} onDrop={e => { e.preventDefault(); void handleFile(e.dataTransfer.files[0]); }}><div className="upload-orbit"><CloudUpload size={24}/></div><strong>Drop your CSV here</strong><span>or choose a file from your computer</span><button className="button button-outline" onClick={() => inputRef.current?.click()} disabled={uploadBusy}>{uploadBusy ? <LoaderCircle size={15} className="spin"/> : <FileText size={15}/>} Browse CSV</button><small>Required columns: <code>date</code>, <code>review</code> · Optional: <code>product</code>, <code>category</code></small><input ref={inputRef} type="file" accept=".csv,text/csv" hidden onChange={e => void handleFile(e.target.files?.[0])}/></div>
-      <div className="csv-example"><div><FileText size={17}/><div><strong>Not ready with a dataset?</strong><span>Download a small sample to see the expected format.</span></div></div><a href="/sample_feedback.csv" download>Download sample <Download size={13}/></a></div>
+    <AnimatePresence>{showUpload && <Modal onClose={() => setShowUpload(false)}><div className="modal-heading"><div className="modal-icon"><CloudUpload size={20}/></div><div><span className="section-kicker">DATA WORKSPACE</span><h3>{hostedDemo ? 'Analyse your own reviews' : 'Bring your feedback'}</h3><p>{hostedDemo ? 'This website uses example data and accepts no uploads.' : 'Upload a timestamped CSV to run sentiment analysis.'}</p></div><button className="modal-close" onClick={() => setShowUpload(false)} aria-label="Close upload dialog"><X size={17}/></button></div>
+      {hostedDemo ? (
+        <div className="upload-dropzone">
+          <div className="upload-orbit"><FileText size={24}/></div>
+          <strong>Run Sentra on your computer</strong>
+          <span>Start the React app and Python service, then open Upload data in your local dashboard.</span>
+          <a className="button button-outline" href="https://github.com/suhaspatil1502/Sentra-AI#1-start-the-frontend">View setup instructions <ArrowRight size={15}/></a>
+          <small>CSV columns include <code>date</code> and <code>review</code>.</small>
+        </div>
+      ) : <div className="upload-dropzone" onDragOver={e => e.preventDefault()} onDrop={e => { e.preventDefault(); void handleFile(e.dataTransfer.files[0]); }}><div className="upload-orbit"><CloudUpload size={24}/></div><strong>Drop your CSV here</strong><span>or choose a file from your computer</span><button className="button button-outline" onClick={() => inputRef.current?.click()} disabled={uploadBusy}>{uploadBusy ? <LoaderCircle size={15} className="spin"/> : <FileText size={15}/>} Browse CSV</button><small>Required columns: <code>date</code>, <code>review</code> · Optional: <code>product</code>, <code>category</code></small><input ref={inputRef} type="file" accept=".csv,text/csv" hidden onChange={e => void handleFile(e.target.files?.[0])}/></div>}
+      <div className="csv-example"><div><FileText size={17}/><div><strong>Not ready with a dataset?</strong><span>Download a small sample to see the expected format.</span></div></div><a href={import.meta.env.BASE_URL + 'sample_feedback.csv'} download>Download sample <Download size={13}/></a></div>
       {uploadBusy && <div className="upload-progress"><div/><span>Preparing feedback and running the sentiment model…</span></div>}{uploadMessage && <div className={`modal-status ${uploadError ? 'modal-status-error' : ''}`}>{uploadError ? <CircleAlert size={15}/> : <Check size={15}/>}<span>{uploadMessage}</span></div>}
-      <div className="modal-note"><CircleHelp size={14}/><span>Your file is sent to the local FastAPI service. The AI model downloads on first use. For privacy, use data you are authorised to process.</span></div>
+      {!hostedDemo && <div className="modal-note"><CircleHelp size={14}/><span>Your file is sent to the local FastAPI service. The AI model downloads on first use. For privacy, use data you are authorised to process.</span></div>}
     </Modal>}</AnimatePresence>
     <AnimatePresence>{selectedAlert && <Modal onClose={() => setSelectedAlert(null)}><div className="modal-heading"><div className="modal-icon alert-modal-icon"><ShieldAlert size={20}/></div><div><span className="section-kicker">SIGNAL INVESTIGATION · {selectedAlert.period}</span><h3>{selectedAlert.title}</h3><p>{selectedAlert.description}</p></div><button className="modal-close" onClick={() => setSelectedAlert(null)} aria-label="Close alert"><X size={17}/></button></div><div className="alert-stat"><div><span>Change in negative sentiment</span><strong>+{selectedAlert.changePp} <small>pp</small></strong><small>percentage points versus previous period</small></div><div className="alert-badge-large"><ArrowUpRight size={22}/></div></div><div className="evidence-title"><h4>Supporting feedback</h4><span>{selectedAlert.evidence.length} examples</span></div><div className="evidence-list">{selectedAlert.evidence.map((review, i) => <div className="evidence-item" key={`${selectedAlert.id}-${i}`}><span className="evidence-mark">“</span><p>{review}</p></div>)}</div><p className="causality-note"><CircleHelp size={14}/> These topics are associated with the observed change; the reviews alone do not prove causation.</p><button className="button button-primary full-button" onClick={() => { setSelectedAlert(null); setSelectedTopic(selectedAlert.topicIds[0] || null); document.getElementById('topics-panel')?.scrollIntoView({ behavior: 'smooth', block: 'center' }); }}>Explore related topics <ArrowRight size={15}/></button></Modal>}</AnimatePresence>
   </div>;
